@@ -85,6 +85,15 @@ if (-not $FromFile -and -not $Query) {
     exit 2
 }
 
+if ($Limit -lt 1) {
+    Write-Host '-Limit 至少为 1。' -ForegroundColor Yellow
+    exit 2
+}
+if ($Limit -gt 100) {
+    Write-Host '-Limit 上限 100（GitHub 搜索单页限制），已按 100 处理。' -ForegroundColor Yellow
+    $Limit = 100
+}
+
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 
 if ($FromFile) {
@@ -109,17 +118,25 @@ else {
 
     try {
         $raw = & $gh api $endpoint 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host ("gh 调用失败（退出码 {0}）" -f $LASTEXITCODE) -ForegroundColor Red
-            ($raw | Select-Object -First 3) | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
+        $exitCode = $LASTEXITCODE
+        # stderr 会混进输出流，必须拆开：否则一条警告就会让 JSON 解析失败
+        $errItems = @($raw | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+        $outItems = @($raw | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+        if ($exitCode -ne 0) {
+            Write-Host ("gh 调用失败（退出码 {0}）" -f $exitCode) -ForegroundColor Red
+            @($errItems + $outItems) | Select-Object -First 3 | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
             exit 3
+        }
+        if ($errItems.Count -gt 0) {
+            Write-Host ("（gh 输出了 {0} 行警告，已忽略）" -f $errItems.Count) -ForegroundColor DarkGray
         }
     }
     catch {
         Write-Host ("gh 调用异常：" + $_.Exception.Message) -ForegroundColor Red
         exit 3
     }
-    $rawText = $raw -join "`n"
+    $rawText = $outItems -join "`n"
 
     if (-not $NoCache) {
         if (-not $CacheDir) {
