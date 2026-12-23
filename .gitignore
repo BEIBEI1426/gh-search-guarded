@@ -1,0 +1,7 @@
+# 原始搜索结果含仓库描述，只在本机保存
+cache/
+*.log
+*.tmp
+
+# 本地覆盖
+local.settings.ps1

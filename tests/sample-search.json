@@ -1,0 +1,39 @@
+{
+  "total_count": 5,
+  "incomplete_results": false,
+  "items": [
+    {
+      "full_name": "alpha/example-repo",
+      "stargazers_count": 4321,
+      "language": "PowerShell",
+      "pushed_at": "2026-11-02T10:00:00Z",
+      "archived": false,
+      "description": "DESCRIPTION_SENTINEL_ALPHA should never reach the chat",
+      "topics": ["automation", "windows"],
+      "license": { "spdx_id": "MIT" },
+      "homepage": "https://example.com/alpha"
+    },
+    {
+      "full_name": "beta/sample-tool",
+      "stargazers_count": 120,
+      "language": null,
+      "pushed_at": "2025-03-15T08:30:00Z",
+      "archived": true,
+      "description": "DESCRIPTION_SENTINEL_BETA archived project",
+      "topics": [],
+      "license": null,
+      "homepage": null
+    },
+    {
+      "full_name": "gamma/third-lib",
+      "stargazers_count": 88,
+      "language": "Go",
+      "pushed_at": "2026-12-01T00:00:00Z",
+      "archived": false,
+      "description": "DESCRIPTION_SENTINEL_GAMMA",
+      "topics": ["cli"],
+      "license": { "spdx_id": "Apache-2.0" },
+      "homepage": ""
+    }
+  ]
+}

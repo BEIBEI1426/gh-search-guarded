@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查 UTF-8 BOM（5.1 兼容）
+        run: |
+          $bad = @()
+          Get-ChildItem -Recurse -Include *.ps1 | ForEach-Object {
+            $b = [System.IO.File]::ReadAllBytes($_.FullName)
+            if (-not ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)) {
+              $bad += $_.FullName
+            }
+          }
+          if ($bad.Count -gt 0) { throw ("缺少 UTF-8 BOM：" + ($bad -join ', ')) }
+          "BOM 检查通过"
+
+      - name: PSScriptAnalyzer（只报 error）
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -AllowClobber
+          $issues = @(Invoke-ScriptAnalyzer -Path ./scripts/ghrepo-search.ps1 -Severity Error)
+          if ($issues.Count -gt 0) {
+            $issues | Format-Table RuleName, Line, Message -AutoSize | Out-String | Write-Host
+            throw "PSScriptAnalyzer 报了 $($issues.Count) 条 error"
+          }
+          "PSScriptAnalyzer: 0 error"
+
+      - name: 离线渲染测试
+        run: ./tests/render-test.ps1
