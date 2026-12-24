@@ -106,16 +106,25 @@ if ($FromFile) {
 }
 else {
     $gh = Resolve-Gh
-    if (-not $gh) {
-        Write-Host '找不到 gh CLI。装一个：winget install GitHub.cli，然后 gh auth login。' -ForegroundColor Red
-        exit 2
-    }
 
     # 搜索 API 认证后约 30 次/分钟，多取一些用于 star 过滤
     $perPage = [Math]::Min(100, [Math]::Max($Limit, $Limit * 2))
     $q = [System.Uri]::EscapeDataString($Query)
     $endpoint = "search/repositories?q=$q&sort=$Sort&order=desc&per_page=$perPage"
 
+    if (-not $gh) {
+        # 没有 gh CLI 时退回未认证 REST API（约 10 次/分钟），降低首次使用门槛
+        Write-Host '未找到 gh CLI，改用未认证 GitHub API（限速约 10 次/分钟）。装 gh 并登录可提高限额：winget install GitHub.cli' -ForegroundColor Yellow
+        try {
+            $resp = Invoke-RestMethod -Uri "https://api.github.com/$endpoint" -Headers @{ 'User-Agent' = 'gh-search-guarded'; 'Accept' = 'application/vnd.github+json' } -TimeoutSec 30
+            $rawText = $resp | ConvertTo-Json -Depth 10
+        }
+        catch {
+            Write-Host ("GitHub API 调用失败：" + $_.Exception.Message) -ForegroundColor Red
+            exit 3
+        }
+    }
+    else {
     try {
         $raw = & $gh api $endpoint 2>&1
         $exitCode = $LASTEXITCODE
@@ -137,6 +146,7 @@ else {
         exit 3
     }
     $rawText = $outItems -join "`n"
+    }
 
     if (-not $NoCache) {
         if (-not $CacheDir) {

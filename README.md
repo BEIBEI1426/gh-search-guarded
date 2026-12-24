@@ -33,7 +33,7 @@
 
 ## 快速开始
 
-需要：Windows + PowerShell 5.1 以上 + [GitHub CLI](https://cli.github.com/) 并已 `gh auth login`。
+需要：Windows + PowerShell 5.1 以上。推荐装 [GitHub CLI](https://cli.github.com/) 并 `gh auth login`（搜索限额约 30 次/分钟）；没装 gh 也能跑，会自动退回未认证 GitHub API（约 10 次/分钟）。
 
 （仓库里的 `.ps1` 全部保存为 UTF-8 with BOM，否则 Windows PowerShell 5.1 会把中文读成乱码并报语法错。）
 
